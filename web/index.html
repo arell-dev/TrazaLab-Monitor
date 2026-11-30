@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="description" content="Demostración local de métricas de Windows recolectadas por TrazaLab Monitor.">
+    <title>TrazaLab Monitor</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/monitor.css">
+    <script src="/monitor.js" defer></script>
+  </head>
+  <body>
+    <header class="cabecera">
+      <a class="marca" href="/" aria-label="TrazaLab Monitor, inicio">
+        <span class="marca-icono" aria-hidden="true">T</span>
+        <span>TrazaLab Monitor</span>
+      </a>
+      <p class="estado-conexion" id="estado-conexion" role="status">
+        <span class="indicador" aria-hidden="true"></span>
+        <span id="texto-conexion">Conectando con el recolector</span>
+      </p>
+    </header>
+
+    <main class="contenido">
+      <section class="presentacion" aria-labelledby="titulo-principal">
+        <div>
+          <p class="sobrelinea">DEMOSTRACIÓN LOCAL</p>
+          <h1 id="titulo-principal">Actividad del equipo</h1>
+          <p class="descripcion">Métricas en vivo de Windows y del proceso TrazaLab Monitor.</p>
+        </div>
+        <dl class="datos-equipo">
+          <div>
+            <dt>Equipo</dt>
+            <dd id="nombre-equipo">—</dd>
+          </div>
+          <div>
+            <dt>Sistema</dt>
+            <dd id="sistema-equipo">—</dd>
+          </div>
+          <div>
+            <dt>Procesadores lógicos</dt>
+            <dd id="procesadores-equipo">—</dd>
+          </div>
+          <div>
+            <dt>Proceso del agente</dt>
+            <dd id="pid-agente">—</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="seccion-metricas" aria-labelledby="titulo-equipo">
+        <div class="encabezado-seccion">
+          <div>
+            <p class="sobrelinea">RECURSOS DEL SISTEMA</p>
+            <h2 id="titulo-equipo">Equipo completo</h2>
+          </div>
+          <span class="marca-tiempo" id="marca-tiempo">Esperando la primera muestra</span>
+        </div>
+        <div class="rejilla-metricas">
+          <article class="tarjeta-metrica">
+            <h3>CPU</h3>
+            <p class="valor-metrica" id="equipo-cpu">—</p>
+            <p class="detalle-metrica">Uso del equipo</p>
+          </article>
+          <article class="tarjeta-metrica">
+            <h3>GPU</h3>
+            <p class="valor-metrica" id="equipo-gpu">—</p>
+            <p class="detalle-metrica">Motor más ocupado</p>
+          </article>
+          <article class="tarjeta-metrica">
+            <h3>RAM</h3>
+            <p class="valor-metrica" id="equipo-ram">—</p>
+            <p class="detalle-metrica" id="detalle-ram">Uso de memoria</p>
+          </article>
+          <article class="tarjeta-metrica">
+            <h3>Disco</h3>
+            <p class="valor-metrica valor-doble" id="equipo-disco">—</p>
+            <p class="detalle-metrica">Lectura / escritura · MB/s</p>
+          </article>
+          <article class="tarjeta-metrica">
+            <h3>Red e Internet</h3>
+            <p class="valor-metrica valor-doble" id="equipo-red">—</p>
+            <p class="detalle-metrica">Recepción / envío · MB/s</p>
+          </article>
+        </div>
+        <p class="nota">
+          Disco y red corresponden al equipo completo. El tráfico incluye comunicaciones locales y de Internet.
+        </p>
+      </section>
+
+      <section class="seccion-metricas" aria-labelledby="titulo-agente">
+        <div class="encabezado-seccion encabezado-agente">
+          <div>
+            <p class="sobrelinea">HUELLA DEL PROCESO</p>
+            <h2 id="titulo-agente">TrazaLab Monitor</h2>
+          </div>
+          <span class="etiqueta-proceso">PID <span id="numero-pid">—</span></span>
+        </div>
+        <div class="rejilla-metricas rejilla-agente">
+          <article class="tarjeta-metrica">
+            <h3>CPU del agente</h3>
+            <p class="valor-metrica" id="agente-cpu">—</p>
+            <p class="detalle-metrica">Porcentaje del total del equipo</p>
+          </article>
+          <article class="tarjeta-metrica">
+            <h3>GPU del agente</h3>
+            <p class="valor-metrica" id="agente-gpu">—</p>
+            <p class="detalle-metrica">Motor atribuible a este proceso</p>
+          </article>
+          <article class="tarjeta-metrica">
+            <h3>RAM del agente</h3>
+            <p class="valor-metrica" id="agente-ram">—</p>
+            <p class="detalle-metrica">Memoria residente</p>
+          </article>
+          <article class="tarjeta-metrica">
+            <h3>E/S del agente</h3>
+            <p class="valor-metrica valor-doble" id="agente-io">—</p>
+            <p class="detalle-metrica">Lectura / escritura del proceso · MB/s</p>
+          </article>
+        </div>
+        <p class="nota">
+          La E/S del proceso refleja bytes atribuidos por Windows. Windows Performance Recorder y Analyzer permiten comprobar la actividad de disco y red por PID.
+        </p>
+      </section>
+
+      <footer class="pie">
+        <span>Datos recolectados localmente en este equipo.</span>
+        <span>Intervalo de muestra de 5 segundos</span>
+      </footer>
+    </main>
+  </body>
+</html>
