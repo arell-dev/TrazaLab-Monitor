@@ -76,7 +76,7 @@ impl From<io::Error> for ErrorApi {
 impl Api {
     pub fn abrir(origen: &str) -> io::Result<Self> {
         let (host, puerto) = analizar_origen(origen)?;
-        let agente = wide("TrazaLab Monitor/0.2");
+        let agente = wide(&format!("TrazaLab Monitor/{}", env!("CARGO_PKG_VERSION")));
         // El modo sincrono mantiene cada sesion confinada a su trabajador.
         let sesion = HttpHandle::nuevo(unsafe {
             WinHttpOpen(
