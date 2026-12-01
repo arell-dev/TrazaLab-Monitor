@@ -1,6 +1,6 @@
 # Operación de TrazaLab Monitor en Windows
 
-Estado documentado el 01/12/2026. El agente está en beta `0.0.2`. La compilación local y las pruebas automatizadas no equivalen a una instalación piloto.
+Estado documentado el 01/12/2026. El agente está en beta `0.0.10`. La compilación local y las pruebas automatizadas no equivalen a una instalación piloto.
 
 ## Cómo funciona
 
@@ -46,8 +46,8 @@ cargo clippy --locked --all-targets -- -D warnings
 El script compila `trazalab.exe` con `--release --locked`, compila el MSI x64 con la versión tomada de `Cargo.toml`, y copia el instalador a `./instalador/`:
 
 ```text
-instalador/TrazaLabMonitor-v0.0.2-x64.msi
-instalador/TrazaLabMonitor-v0.0.2-x64.msi.sha256
+instalador/TrazaLabMonitor-v0.0.10-x64.msi
+instalador/TrazaLabMonitor-v0.0.10-x64.msi.sha256
 ```
 
 `./instalador/` está excluida por `.gitignore` y no se incluye en commits ni en el remoto. El hash permite comprobar que la copia no cambió; **no sustituye la firma del editor**. El MSI local actual aparece como `NotSigned` en `Get-AuthenticodeSignature`, así que úsalo solo para el ensayo local autorizado.

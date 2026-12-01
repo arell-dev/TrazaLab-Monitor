@@ -3,7 +3,7 @@
     <OutputType>Package</OutputType>
     <Platform>x64</Platform>
     <Cultures>es-ES</Cultures>
-    <AgentVersion Condition="'$(AgentVersion)' == ''">0.0.2</AgentVersion>
+    <AgentVersion Condition="'$(AgentVersion)' == ''">0.0.10</AgentVersion>
     <DefineConstants>AgentVersion=$(AgentVersion);AgentExecutable=$(MSBuildThisFileDirectory)..\target\release\trazalab.exe;SetupScript=$(MSBuildThisFileDirectory)..\scripts\configurar-monitor.ps1</DefineConstants>
   </PropertyGroup>
 

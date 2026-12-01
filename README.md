@@ -2,7 +2,7 @@
 
 Agente de TrazaLab para Windows 10/11 x64. El servicio Windows registra observaciones del equipo y las envía a TrazaLab por HTTPS. El comando `trazalab` abre la consola del técnico. La aplicación se distribuye desde este proyecto Rust independiente.
 
-La versión del proyecto es `0.0.2`, una beta inicial. La instalación como servicio en un equipo de laboratorio y la validación piloto permanecen pendientes. La compilación y las pruebas automatizadas no acreditan esas comprobaciones. La guía completa de operación, instalación, pruebas y distribución está en [`docs/operacion-windows.md`](docs/operacion-windows.md).
+La versión del proyecto es `0.0.10`, una beta inicial. La instalación como servicio en un equipo de laboratorio y la validación piloto permanecen pendientes. La compilación y las pruebas automatizadas no acreditan esas comprobaciones. La guía completa de operación, instalación, pruebas y distribución está en [`docs/operacion-windows.md`](docs/operacion-windows.md).
 
 ## Compilar el MSI local
 
@@ -12,7 +12,7 @@ En Windows con Rust MSVC y .NET SDK, ejecuta:
 .\scripts\crear-msi.ps1
 ```
 
-El script compila el binario y el MSI x64 y copia `TrazaLabMonitor-v0.0.2-x64.msi` y su hash SHA-256 a `./instalador/`. Esa carpeta está excluida de Git. El MSI local no tiene firma Authenticode y es solo para pruebas en la PC de desarrollo.
+El script compila el binario y el MSI x64 y copia `TrazaLabMonitor-v0.0.10-x64.msi` y su hash SHA-256 a `./instalador/`. Esa carpeta está excluida de Git. El MSI local no tiene firma Authenticode y es solo para pruebas en la PC de desarrollo.
 
 ## Instalar y vincular una PC
 
