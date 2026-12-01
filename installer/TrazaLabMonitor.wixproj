@@ -1,0 +1,13 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <PropertyGroup>
+    <OutputType>Package</OutputType>
+    <Platform>x64</Platform>
+    <Cultures>es-ES</Cultures>
+    <AgentVersion Condition="'$(AgentVersion)' == ''">0.0.2</AgentVersion>
+    <DefineConstants>AgentVersion=$(AgentVersion);AgentExecutable=$(MSBuildThisFileDirectory)..\target\release\trazalab.exe;SetupScript=$(MSBuildThisFileDirectory)..\scripts\configurar-monitor.ps1</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WixToolset.UI.wixext" Version="5.0.2" />
+  </ItemGroup>
+</Project>
