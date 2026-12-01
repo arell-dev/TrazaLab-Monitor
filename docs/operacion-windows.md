@@ -15,10 +15,12 @@ Estado documentado el 01/12/2026. El agente está en beta `0.0.2`. La compilaci�
 ### PC nueva
 
 1. En la instancia de TrazaLab con backend V16/V17, un Administrador con verificación reciente abre Seguridad y autoriza un aula con el modal Torre → Piso → Aula. Cada código autoriza una instalación, se usa una vez y vence en 15 minutos.
-2. Instala el MSI y abre **Vincular TrazaLab Monitor** desde Inicio. El script solicita UAC y el origen HTTPS del portal, por ejemplo `https://d1uf8hl2efayr4.cloudfront.net` (sin `/usuarios/login` ni una ruta de API).
-3. Ingresa el código de alta. La CLI consulta `Win32_BIOS.SerialNumber` y `Win32_ComputerSystem.Manufacturer/Model`; muestra cada dato para confirmación o corrección. Si WMI no devuelve un valor válido, permite ingresarlo.
-4. El backend verifica el código, la serie única y los datos requeridos, asigna el siguiente QR `PC-nnn` de manera transaccional y vincula la PC con el aula autorizada. No se debe forzar el QR en el MSI ni calcularlo localmente.
-5. El script protege las carpetas, habilita el SID del servicio, almacena la configuración protegida y arranca el servicio.
+2. Instala el MSI. La pantalla de opciones muestra la carpeta protegida para los binarios y la ruta fija `%ProgramData%\TrazaLabMonitor` para configuración y cola. La casilla PATH aparece marcada por defecto y se puede desmarcar. La instalación incluye el servicio y la CLI.
+3. Abre **Vincular TrazaLab Monitor** desde Inicio. La ventana de PowerShell pertenece al instalador; no descarga otro programa. El script explica el permiso UAC y pide el origen HTTPS del portal (sin `/usuarios/login` ni una ruta de API).
+4. El agente consulta `Win32_BIOS.SerialNumber` y `Win32_ComputerSystem.Manufacturer/Model`; muestra los datos para confirmación o corrección. Si WMI no devuelve un valor válido, permite ingresarlo.
+5. Pega el **código de alta de PC** de Seguridad con `Ctrl+V` y presiona Enter. La entrada se mantiene oculta y aparece la confirmación `[pegado y oculto]`. Si el portapapeles no tiene texto, puedes escribirlo manualmente. Es de un solo uso y vence en 15 minutos; no uses el código de consola en este paso.
+6. El backend verifica el código, la serie única y los datos requeridos, asigna el siguiente QR `PC-nnn` de manera transaccional y vincula la PC con el aula autorizada. No se debe forzar el QR en el MSI ni calcularlo localmente.
+7. El script protege las carpetas, habilita el SID del servicio, almacena la configuración protegida y arranca el servicio. Si hay un error, la ventana permanece abierta para mostrarlo.
 
 ### PC ya registrada
 
@@ -73,7 +75,7 @@ $registro = Join-Path $env:TEMP 'TrazaLabMonitor-install.log'
 Start-Process msiexec.exe -Verb RunAs -Wait -ArgumentList @('/i', "`"$msi`"", '/l*v', "`"$registro`"")
 ```
 
-En el asistente, elige la ruta protegida y activa **Agregar `trazalab` al PATH** solo si quieres usar la CLI desde cualquier terminal nueva. El MSI instala el servicio, pero no lo vincula automáticamente ni inicia la captura antes de la autorización.
+El asistente muestra el destino de binarios y, en la misma pantalla, `%ProgramData%\TrazaLabMonitor` para la configuración y la cola. Ya no presenta la selección de funciones con iconos: instala servicio y CLI, y ofrece una casilla **Agregar `trazalab` al PATH del sistema** marcada por defecto. Desmárcala para no modificar PATH. La configuración y los datos no se guardan en la carpeta de binarios. El MSI no vincula la PC ni inicia la captura antes de la autorización.
 
 Después de abrir **Vincular TrazaLab Monitor** y completar el alta:
 
@@ -85,13 +87,13 @@ trazalab --help
 trazalab
 ```
 
-Si no se eligió PATH, ejecuta `trazalab.exe` desde la carpeta elegida en el asistente. Cierra y abre la terminal después de modificar el PATH. La primera vinculación real de la laptop todavía no se ha ejecutado.
+Si se dejó marcada PATH, abre una terminal nueva para ejecutar `trazalab`. Si se desmarcó, ejecuta `trazalab.exe` desde la carpeta elegida. En la CLI pega el **código de consola** con `Ctrl+V` y presiona Enter; también permanece oculto. Ese código dura 60 minutos y abre la sesión técnica. Para el alta de PC se usa el código distinto de 15 minutos. La primera vinculación real de la laptop todavía no se ha ejecutado.
 
 Para diagnosticar instalación conserva el log indicado y registra el estado del servicio, la versión, el resultado de WMI y la respuesta del backend sin copiar códigos de autorización, tokens ni números de serie a incidencias o capturas.
 
 ## Pruebas y evidencia
 
-Validación local registrada para esta versión: 7 pruebas Rust aprobadas; `cargo fmt --check`, Clippy y build release aprobados. El backend en el otro repositorio aprobó 109 pruebas con PostgreSQL 16.15 y Testcontainers. No se ha hecho una instalación MSI, un upgrade, una medición del servicio en la laptop ni un piloto Windows 10/11.
+Validación local registrada para el ajuste del 01/12/2026: 9 pruebas Rust aprobadas; `cargo fmt`, Clippy, build release y creación del MSI x64 aprobados. WiX compiló con cero advertencias y errores; la tabla del MSI confirma la transición del asistente, la ruta de datos, el PATH marcado por defecto y la condición que controla su instalación. Los scripts PowerShell se analizaron sin errores. `mvnw.cmd --batch-mode verify` aprobó 109 pruebas con PostgreSQL 16.15 y Testcontainers. No se ha instalado el MSI corregido, ni se ha probado el pegado nativo en una sesión Windows, un upgrade, el servicio en la laptop o un piloto Windows 10/11. El MSI sigue sin firma Authenticode.
 
 Para validar el backend y el contrato del enrolamiento, desde `Proyecto/trazalab` ejecuta:
 

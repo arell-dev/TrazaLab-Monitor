@@ -17,8 +17,9 @@ El script compila el binario y el MSI x64 y copia `TrazaLabMonitor-v0.0.2-x64.ms
 ## Instalar y vincular una PC
 
 1. En **Seguridad**, un **Administrador** puede seleccionar una PC existente o autorizar el alta de una PC nueva en un aula de la sede activa. La autorización es de un solo uso y vence en 15 minutos.
-2. Ejecuta el MSI de `./instalador/`. El asistente permite elegir la carpeta de instalación y agregar `trazalab` al `PATH` de forma opcional.
-3. Para vincularla, abre **Vincular TrazaLab Monitor** desde Inicio. El flujo solicita UAC, el origen HTTPS y el código de un solo uso. Para un alta nueva, el agente lee serie, fabricante y modelo con WMI, permite confirmar o corregir cada dato y los envía al backend. Si WMI no aporta un valor, la consola lo solicita.
+2. Ejecuta el MSI de `./instalador/`. El asistente muestra la carpeta de binarios y la ruta fija `%ProgramData%\TrazaLabMonitor` para la configuración y la cola. La casilla **Agregar trazalab al PATH del sistema** aparece marcada; desmárcala si no quieres el comando en terminales nuevas. La instalación incluye el servicio y la CLI.
+3. Abre **Vincular TrazaLab Monitor** desde Inicio. La ventana de PowerShell es parte del instalador y no descarga otro programa. Windows solicitará UAC para configurar el servicio y las carpetas protegidas. Ingresa el origen HTTPS del portal. Para un alta nueva, el agente lee serie, fabricante y modelo con WMI y permite confirmar o corregirlos antes de enviarlos.
+4. Cuando el agente solicite el **código de alta de PC**, pega el código de un solo uso emitido en Seguridad (`Ctrl+V`) y presiona Enter. La entrada permanece oculta. Este código registra la PC y vence en 15 minutos; es distinto del código de consola.
 
 El MSI instala el servicio como `LocalService` detenido hasta completar la vinculación. La configuración se protege con DPAPI y ACL; `%ProgramData%\TrazaLabMonitor` y su cola quedan fuera de la carpeta administrada por MSI. La desinstalación conserva los datos que no estén vacíos. `scripts/instalar.ps1` queda como procedimiento manual de desarrollo.
 
@@ -26,9 +27,9 @@ Consulta la versión instalada con `trazalab --version`. El MSI local se genera 
 
 ## Usar la consola
 
-1. En **Seguridad** del portal oficial, como Administrador, Técnico de Soporte o Técnico de Laboratorio, verifica tu cuenta y genera un **código de consola**. Es de un uso y vence en una hora. Genera otro código para iniciar sesión en otra PC.
-2. Ejecuta `trazalab` en una nueva terminal. Ingresa tu correo y código. La consola presenta el equipo vinculado, su ubicación y los recursos del agente.
-3. En el menú puedes revisar componentes detectados, ver eventos de Windows, comprobar la conexión a TrazaLab y activar o finalizar el modo mantenimiento. Usa `/logout` para cerrar la sesión recordada de ese perfil Windows.
+1. En **Seguridad** del portal oficial, como Administrador, Técnico de Soporte o Técnico de Laboratorio, verifica tu cuenta y genera un **código de consola**. Es de un uso y vence en una hora. Este código inicia tu sesión técnica; no registra una PC.
+2. Abre una terminal nueva y ejecuta `trazalab`. Ingresa tu correo y pega el código de consola con `Ctrl+V`; el valor permanece oculto. La consola presenta el equipo, su ubicación, conectividad, energía y estado de mantenimiento.
+3. Usa `1`–`4` o las flechas para elegir componentes, eventos, conexión HTTPS o modo mantenimiento. `Enter` abre la opción; `Esc` vuelve o sale. En componentes, `R` actualiza. Usa `/logout` para cerrar la sesión recordada de ese perfil Windows.
 
 El monitor no aloja páginas ni abre puertos HTTP. El portal oficial se usa para emitir y revocar credenciales. La contraseña de la cuenta y PostgreSQL se gestionan en TrazaLab.
 
