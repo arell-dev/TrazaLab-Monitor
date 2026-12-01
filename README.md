@@ -2,18 +2,27 @@
 
 Agente de TrazaLab para Windows 10/11 x64. El servicio Windows registra observaciones del equipo y las envía a TrazaLab por HTTPS. El comando `trazalab` abre la consola del técnico. La aplicación se distribuye desde este proyecto Rust independiente.
 
+La versión del proyecto es `0.0.2`, una beta inicial. La instalación como servicio en un equipo de laboratorio y la validación piloto permanecen pendientes. La compilación y las pruebas automatizadas no acreditan esas comprobaciones. La guía completa de operación, instalación, pruebas y distribución está en [`docs/operacion-windows.md`](docs/operacion-windows.md).
+
+## Compilar el MSI local
+
+En Windows con Rust MSVC y .NET SDK, ejecuta:
+
+```powershell
+.\scripts\crear-msi.ps1
+```
+
+El script compila el binario y el MSI x64 y copia `TrazaLabMonitor-v0.0.2-x64.msi` y su hash SHA-256 a `./instalador/`. Esa carpeta está excluida de Git. El MSI local no tiene firma Authenticode y es solo para pruebas en la PC de desarrollo.
+
 ## Instalar y vincular una PC
 
-1. Registra la computadora y su ubicación institucional en TrazaLab. Como **Administrador**, entra en **Seguridad**, verifica la cuenta con tu passkey y genera un código de aprovisionamiento para el QR del equipo.
-2. Compila `cargo build --release --locked` en Windows con el toolchain MSVC fijado en `rust-toolchain.toml`.
-3. Desde PowerShell elevado, ejecuta el instalador e introduce el código cuando lo pida. Usa el origen HTTPS del portal, con un certificado válido para su host y reconocido por Windows.
+1. En **Seguridad**, un **Administrador** puede seleccionar una PC existente o autorizar el alta de una PC nueva en un aula de la sede activa. La autorización es de un solo uso y vence en 15 minutos.
+2. Ejecuta el MSI de `./instalador/`. El asistente permite elegir la carpeta de instalación y agregar `trazalab` al `PATH` de forma opcional.
+3. Para vincularla, abre **Vincular TrazaLab Monitor** desde Inicio. El flujo solicita UAC, el origen HTTPS y el código de un solo uso. Para un alta nueva, el agente lee serie, fabricante y modelo con WMI, permite confirmar o corregir cada dato y los envía al backend. Si WMI no aporta un valor, la consola lo solicita.
 
-   ```powershell
-   .\scripts\instalar.ps1 -Url 'https://trazalab.ejemplo.edu' -Ejecutable '.\target\release\trazalab.exe'
-   Get-Service TrazaLabMonitor
-   ```
+El MSI instala el servicio como `LocalService` detenido hasta completar la vinculación. La configuración se protege con DPAPI y ACL; `%ProgramData%\TrazaLabMonitor` y su cola quedan fuera de la carpeta administrada por MSI. La desinstalación conserva los datos que no estén vacíos. `scripts/instalar.ps1` queda como procedimiento manual de desarrollo.
 
-Usa `-PerfilCompartido` si los técnicos comparten la cuenta de Windows. En ese modo la sesión de consola se mantiene mientras la ventana está abierta. El servicio de Windows conserva su identidad de instalación y sigue reportando tras cerrar la consola.
+Consulta la versión instalada con `trazalab --version`. El MSI local se genera sin firma Authenticode y no debe distribuirse como paquete confiable. La firma, la comprobación automática de actualizaciones, la prueba de actualización mayor y la instalación como servicio en una PC de laboratorio siguen pendientes.
 
 ## Usar la consola
 
@@ -36,7 +45,7 @@ El monitor no aloja páginas ni abre puertos HTTP. El portal oficial se usa para
 
 | Dato | Fuente |
 |---|---|
-| Código, serie, modelo y ubicación | Catálogo del equipo vinculado en TrazaLab. |
+| Código QR, serie, marca, modelo y ubicación | Catálogo de TrazaLab. En el alta nueva, serie, marca y modelo se obtienen de WMI y se confirman antes del envío; ubicación y QR los asigna el backend. |
 | Inventario detectado | Windows y hardware que expone sus datos. Los campos no disponibles quedan sin confirmar. |
 | Componentes conectados o retirados | Notificaciones Plug and Play. Una detección no altera las asignaciones técnicas. |
 | Eventos de Windows | Canales y proveedores previstos por el monitor, con fecha y fuente. |
