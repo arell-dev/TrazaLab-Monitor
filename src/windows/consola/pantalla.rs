@@ -5,11 +5,14 @@ use windows_sys::Win32::System::Console::{
     CONSOLE_SCREEN_BUFFER_INFO, ENABLE_ECHO_INPUT, ENABLE_LINE_INPUT, ENABLE_PROCESSED_INPUT,
     ENABLE_PROCESSED_OUTPUT, ENABLE_VIRTUAL_TERMINAL_PROCESSING, ENABLE_WINDOW_INPUT,
     GetConsoleMode, GetConsoleScreenBufferInfo, GetStdHandle, INPUT_RECORD, KEY_EVENT,
-    ReadConsoleInputW, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, SetConsoleMode,
+    LEFT_CTRL_PRESSED, RIGHT_CTRL_PRESSED, ReadConsoleInputW, SHIFT_PRESSED, STD_INPUT_HANDLE,
+    STD_OUTPUT_HANDLE, SetConsoleMode,
 };
+use windows_sys::Win32::System::DataExchange::{CloseClipboard, GetClipboardData, OpenClipboard};
+use windows_sys::Win32::System::Memory::{GlobalLock, GlobalSize, GlobalUnlock};
 use windows_sys::Win32::System::Threading::{ResetEvent, WaitForMultipleObjects};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    VK_BACK, VK_DOWN, VK_ESCAPE, VK_RETURN, VK_UP,
+    VK_BACK, VK_DOWN, VK_ESCAPE, VK_INSERT, VK_RETURN, VK_UP, VK_V,
 };
 
 use crate::windows::infraestructura::api::revisar;
@@ -25,6 +28,7 @@ pub enum Tecla {
     Esc,
     Borrar,
     Interrumpir,
+    Pegar,
     Caracter(char),
 }
 
@@ -34,6 +38,12 @@ pub fn leer_oculto() -> io::Result<String> {
     loop {
         match leer_tecla(entrada.handle)? {
             Some(Tecla::Enter) if !codigo.trim().is_empty() => return Ok(codigo.trim().to_owned()),
+            Some(Tecla::Enter) => {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "Ingresa un codigo antes de presionar Enter.",
+                ));
+            }
             Some(Tecla::Esc | Tecla::Interrumpir) => {
                 return Err(io::Error::new(
                     io::ErrorKind::Interrupted,
@@ -43,6 +53,15 @@ pub fn leer_oculto() -> io::Result<String> {
             Some(Tecla::Borrar) => {
                 codigo.pop();
             }
+            Some(Tecla::Pegar) => {
+                codigo.clear();
+                if pegar_portapapeles(&mut codigo) > 0 {
+                    print!(" [pegado y oculto]");
+                } else {
+                    print!(" [portapapeles vacio o no disponible]");
+                }
+                io::stdout().flush()?;
+            }
             Some(Tecla::Caracter(letra))
                 if letra.is_ascii() && !letra.is_control() && codigo.len() < 128 =>
             {
@@ -50,6 +69,67 @@ pub fn leer_oculto() -> io::Result<String> {
             }
             _ => {}
         }
+    }
+}
+
+fn pegar_portapapeles(codigo: &mut String) -> usize {
+    if codigo.len() >= 128 || unsafe { OpenClipboard(std::ptr::null_mut()) } == 0 {
+        return 0;
+    }
+    let portapapeles = Portapapeles;
+    let memoria = unsafe { GetClipboardData(13) };
+    if memoria.is_null() {
+        return 0;
+    }
+    let longitud = unsafe { GlobalSize(memoria) } / std::mem::size_of::<u16>();
+    if longitud == 0 {
+        return 0;
+    }
+    let texto = unsafe { GlobalLock(memoria) }.cast::<u16>();
+    if texto.is_null() {
+        return 0;
+    }
+    let memoria_bloqueada = MemoriaPortapapeles(memoria);
+    let disponible = 128usize.saturating_sub(codigo.len());
+    let unidades = unsafe { std::slice::from_raw_parts(texto, longitud.min(4096)) };
+    let pegado = codigo_desde_portapapeles(unidades, disponible);
+    let longitud_pegada = pegado.len();
+    codigo.push_str(&pegado);
+    drop(memoria_bloqueada);
+    drop(portapapeles);
+    longitud_pegada
+}
+
+fn codigo_desde_portapapeles(unidades: &[u16], limite: usize) -> String {
+    let fin = unidades
+        .iter()
+        .position(|unidad| *unidad == 0)
+        .unwrap_or(unidades.len());
+    let texto = String::from_utf16_lossy(&unidades[..fin]);
+    texto
+        .lines()
+        .next()
+        .unwrap_or("")
+        .trim()
+        .chars()
+        .filter(|caracter| caracter.is_ascii_graphic())
+        .take(limite)
+        .collect()
+}
+
+struct Portapapeles;
+
+impl Drop for Portapapeles {
+    fn drop(&mut self) {
+        unsafe { CloseClipboard() };
+    }
+}
+
+struct MemoriaPortapapeles(windows_sys::Win32::Foundation::HGLOBAL);
+
+impl Drop for MemoriaPortapapeles {
+    fn drop(&mut self) {
+        unsafe { GlobalUnlock(self.0) };
     }
 }
 
@@ -175,17 +255,25 @@ fn leer_tecla(entrada: HANDLE) -> io::Result<Option<Tecla>> {
     if tecla.bKeyDown == 0 {
         return Ok(None);
     }
-    let tecla = match tecla.wVirtualKeyCode {
-        VK_UP => Some(Tecla::Arriba),
-        VK_DOWN => Some(Tecla::Abajo),
-        VK_RETURN => Some(Tecla::Enter),
-        VK_ESCAPE => Some(Tecla::Esc),
-        VK_BACK => Some(Tecla::Borrar),
-        _ => match unsafe { tecla.uChar.UnicodeChar } {
-            3 => Some(Tecla::Interrumpir),
-            0 => None,
-            codigo => char::from_u32(u32::from(codigo)).map(Tecla::Caracter),
-        },
+    let control = tecla.dwControlKeyState & (LEFT_CTRL_PRESSED | RIGHT_CTRL_PRESSED) != 0;
+    let pegar = (control && tecla.wVirtualKeyCode == VK_V)
+        || (tecla.wVirtualKeyCode == VK_INSERT && tecla.dwControlKeyState & SHIFT_PRESSED != 0);
+    let tecla = if pegar {
+        Some(Tecla::Pegar)
+    } else {
+        match tecla.wVirtualKeyCode {
+            VK_UP => Some(Tecla::Arriba),
+            VK_DOWN => Some(Tecla::Abajo),
+            VK_RETURN => Some(Tecla::Enter),
+            VK_ESCAPE => Some(Tecla::Esc),
+            VK_BACK => Some(Tecla::Borrar),
+            _ => match unsafe { tecla.uChar.UnicodeChar } {
+                22 if control => Some(Tecla::Pegar),
+                3 => Some(Tecla::Interrumpir),
+                0 => None,
+                codigo => char::from_u32(u32::from(codigo)).map(Tecla::Caracter),
+            },
+        }
     };
     Ok(tecla)
 }
@@ -242,7 +330,21 @@ fn ascii_seguro(texto: &str) -> impl Iterator<Item = char> + '_ {
 
 #[cfg(test)]
 mod tests {
-    use super::encuadrar;
+    use super::{codigo_desde_portapapeles, encuadrar};
+
+    #[test]
+    fn limpia_espacios_y_toma_una_sola_linea_del_portapapeles() {
+        let texto = "  PC-002\r\nOTRO-CODIGO  "
+            .encode_utf16()
+            .collect::<Vec<_>>();
+        assert_eq!(codigo_desde_portapapeles(&texto, 128), "PC-002");
+    }
+
+    #[test]
+    fn limita_el_codigo_pegado_a_128_caracteres() {
+        let texto = "X".repeat(160).encode_utf16().collect::<Vec<_>>();
+        assert_eq!(codigo_desde_portapapeles(&texto, 128).len(), 128);
+    }
 
     #[test]
     fn conserva_el_rectangulo_ascii_y_neutraliza_texto_de_control() {
