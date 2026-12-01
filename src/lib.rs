@@ -1,9 +1,10 @@
-pub mod aplicacion;
-pub mod configuracion;
-pub mod datos;
-pub mod recoleccion;
-pub mod transporte;
+#[cfg(windows)]
+mod windows;
 
 pub fn iniciar() -> Result<(), String> {
-    aplicacion::iniciar()
+    #[cfg(windows)]
+    return windows::iniciar().map_err(|error| error.to_string());
+
+    #[cfg(not(windows))]
+    Err("TrazaLab Monitor requiere Windows 10 u 11.".to_owned())
 }
