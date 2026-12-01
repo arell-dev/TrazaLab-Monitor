@@ -8,7 +8,7 @@ if ($manifiestoCargo -notmatch '(?m)^version\s*=\s*"(?<version>\d+\.\d+\.\d+)"')
 $version = $Matches.version
 $directorioInstaladores = Join-Path $raiz 'instalador'
 $nombreInstalador = "TrazaLabMonitor-v$version-x64.msi"
-$msiCompilado = Join-Path $raiz 'installer\bin\x64\Release\TrazaLabMonitor.msi'
+$msiCompilado = Join-Path $raiz 'installer\bin\x64\Release\es-ES\TrazaLabMonitor.msi'
 $msiDestino = Join-Path $directorioInstaladores $nombreInstalador
 
 Push-Location $raiz
