@@ -1,0 +1,16 @@
+<WixLocalization Culture="es-es" Codepage="1252" xmlns="http://wixtoolset.org/schemas/v4/wxl">
+  <String Id="WelcomeDlgTitle" Value="Instalación de TrazaLab Monitor" />
+  <String Id="WelcomeDlgDescription" Value="Este asistente instala el servicio de monitoreo y la consola de TrazaLab en esta PC." />
+  <String Id="LicenseAgreementDlgTitle" Value="Información antes de instalar" />
+  <String Id="LicenseAgreementDlgDescription" Value="Revisa qué instala el agente, dónde guarda sus datos y qué se necesita para vincular esta PC." />
+  <String Id="LicenseAgreementDlgLicenseAcceptedCheckBox" Value="He leído la información de instalación y privacidad." />
+  <String Id="InstallDirDlgTitle" Value="Ubicación y opciones de instalación" />
+  <String Id="InstallDirDlgDescription" Value="Elige la carpeta protegida para los binarios. La configuración y la cola se guardan por separado." />
+  <String Id="InstallDirDlgFolderLabel" Value="Carpeta de instalación de los binarios:" />
+  <String Id="InstallDirDlgChange" Value="Cambiar..." />
+  <String Id="TrazaLabInstallDirDlgDataPath" Value="Datos, configuración protegida y cola: %ProgramData%\TrazaLabMonitor" />
+  <String Id="TrazaLabInstallDirDlgPathOption" Value="Agregar trazalab al PATH del sistema (recomendado)" />
+  <String Id="TrazaLabInstallDirDlgPathHelp" Value="Deja marcada esta opción para usar el comando trazalab desde una terminal nueva." />
+  <String Id="ExitDialogTitle" Value="TrazaLab Monitor se instaló" />
+  <String Id="ExitDialogDescription" Value="Finaliza el asistente y abre el acceso directo de vinculación para registrar esta PC." />
+</WixLocalization>

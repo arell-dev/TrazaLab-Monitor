@@ -10,17 +10,19 @@
     <MajorUpgrade Schedule="afterInstallExecute" DowngradeErrorMessage="Ya hay una versión posterior de TrazaLab Monitor instalada." />
     <MediaTemplate EmbedCab="yes" />
 
+    <Property Id="AGREGAR_PATH" Value="1" Secure="yes" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="La instalación terminó. Abre Inicio &gt; TrazaLab Monitor &gt; Vincular TrazaLab Monitor para registrar esta PC. El código de alta de PC es diferente del código de la consola CLI." />
+    <WixVariable Id="WixUILicenseRtf" Value="informacion-instalacion.rtf" />
+
     <Feature Id="Core" Title="TrazaLab Monitor" Level="1">
       <ComponentRef Id="AgentService" />
       <ComponentRef Id="DataDirectory" />
       <ComponentRef Id="ConfigureShortcut" />
+      <ComponentRef Id="MachinePath" />
       <ComponentGroupRef Id="AgentFiles" />
     </Feature>
-    <Feature Id="AddToPath" Title="Agregar trazalab al PATH de la máquina" Description="Permite ejecutar trazalab desde una terminal nueva." Level="100">
-      <ComponentRef Id="MachinePath" />
-    </Feature>
 
-    <ui:WixUI Id="WixUI_Mondo" InstallDirectory="INSTALLFOLDER" />
+    <ui:WixUI Id="TrazaLabMonitorUI" InstallDirectory="INSTALLFOLDER" />
   </Package>
 
   <Fragment>
@@ -42,7 +44,7 @@
             Arguments="--servicio" />
           <ServiceControl Id="MonitorServiceControl" Name="TrazaLabMonitor" Stop="both" Remove="uninstall" Wait="yes" />
         </Component>
-        <Component Id="MachinePath" Guid="*">
+        <Component Id="MachinePath" Guid="*" Condition='AGREGAR_PATH = "1"'>
           <Environment Id="MonitorPath" Name="PATH" Value="[INSTALLFOLDER]" Part="last" Action="set" System="yes" Permanent="no" />
           <RegistryValue Root="HKLM" Key="Software\UTP\TrazaLabMonitor\Installer" Name="PathFeature" Type="integer" Value="1" KeyPath="yes" />
         </Component>

@@ -1,0 +1,15 @@
+{\rtf1\ansi\ansicpg1252\deff0{\fonttbl{\f0\fswiss Arial;}}\viewkind4\uc1\pard\f0\fs20
+\b TrazaLab Monitor: informacion de instalacion\b0\par
+\par
+Este instalador coloca los binarios del servicio de Windows y la consola CLI en la carpeta protegida que eliges en el siguiente paso. La ruta inicial es la carpeta de programas de Windows.\par
+\par
+La configuracion de esta PC, las credenciales protegidas y la cola local de eventos se guardan en %ProgramData%\\TrazaLabMonitor. Estos datos no se guardan dentro de la carpeta de binarios. Al desinstalar, los datos locales que no esten vacios se conservan.\par
+\par
+El servicio queda detenido hasta que completes el alta. Para vincular una PC nueva, abre desde Inicio el acceso directo de vinculacion. Ese paso solicita permisos de administrador para configurar el servicio y las carpetas protegidas.\par
+\par
+El codigo de alta de PC se genera desde Seguridad en TrazaLab, autoriza una sola instalacion y vence en 15 minutos. Es distinto del codigo temporal de la consola CLI, que se usa despues para iniciar sesion como tecnico.\par
+\par
+El agente consulta por WMI la serie, el fabricante y el modelo, y permite confirmar o corregir esos datos antes de enviarlos al backend. No inicia la captura de observaciones hasta completar el alta.\par
+\par
+La opcion de PATH permite ejecutar trazalab desde terminales nuevas. Se puede desmarcar durante la instalacion.\par
+}

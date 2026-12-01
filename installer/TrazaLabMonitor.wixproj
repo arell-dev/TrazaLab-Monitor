@@ -9,5 +9,6 @@
 
   <ItemGroup>
     <PackageReference Include="WixToolset.UI.wixext" Version="5.0.2" />
+    <WixLocalization Include="TrazaLabMonitor.es-es.wxl" />
   </ItemGroup>
 </Project>
