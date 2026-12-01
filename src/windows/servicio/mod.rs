@@ -93,11 +93,17 @@ pub fn aprovisionar(origen: &str, compartido: bool) -> io::Result<()> {
 pub fn aprovisionar_en(origen: &str, compartido: bool, ruta: &Path) -> io::Result<()> {
     let api = Api::abrir(origen)?;
     let detectado = inventario::datos_equipo_instalacion();
-    println!("Datos de la computadora para el alta:");
+    println!("\nAlta de una PC nueva");
+    println!(
+        "Este es el codigo de alta de PC, de un solo uso y distinto del codigo de la consola CLI."
+    );
+    println!(
+        "El agente consulto por WMI la serie, el fabricante y el modelo. Confirma o corrige los valores antes de enviarlos."
+    );
     let numero_serie = confirmar_dato_equipo("Numero de serie", detectado.numero_serie, 80)?;
     let marca = confirmar_dato_equipo("Marca", detectado.marca, 60)?;
     let modelo = confirmar_dato_equipo("Modelo", detectado.modelo, 80)?;
-    let codigo = pedir_codigo("Codigo de aprovisionamiento: ")?;
+    let codigo = pedir_codigo("Codigo de alta de PC (Ctrl+V para pegar, luego Enter): ")?;
     let vinculada: Instalacion = api
         .enviar(
             "instalacion",
@@ -119,7 +125,8 @@ pub fn aprovisionar_en(origen: &str, compartido: bool, ruta: &Path) -> io::Resul
         equipo: vinculada.equipo,
     };
     guardar_secreto(&ruta.join(CONFIGURACION), &configuracion, true)?;
-    println!("Instalacion vinculada al equipo {equipo}.");
+    println!("\nAlta completada: TrazaLab asigno el codigo QR {equipo}.");
+    println!("El servicio empezara a enviar observaciones de esta PC.");
     Ok(())
 }
 

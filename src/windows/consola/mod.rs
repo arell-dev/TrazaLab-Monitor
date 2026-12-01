@@ -105,9 +105,10 @@ fn abrir(contexto: Contexto, ruta: std::path::PathBuf) -> io::Result<()> {
 
 fn entrar(contexto: &Contexto) -> io::Result<Sesion> {
     println!("TrazaLab Monitor");
-    println!("Genera un codigo de acceso en Seguridad de TrazaLab.");
+    println!("Genera en Seguridad un codigo de consola, de un solo uso y vigente por 60 minutos.");
+    println!("Este codigo inicia tu sesion tecnica; no sirve para dar de alta una PC.");
     let correo = pedir("Correo: ")?;
-    let codigo = pedir_codigo("Codigo: ")?;
+    let codigo = pedir_codigo("Codigo de consola (Ctrl+V para pegar, luego Enter): ")?;
     if correo.len() > 254 || codigo.len() > 128 {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
@@ -389,9 +390,17 @@ impl Tablero {
         if !self.mensaje.is_empty() {
             filas.push(self.mensaje.clone());
         }
+        let ayuda = match self.vista {
+            Vista::Inicio => "1-4 o flechas: elegir | Enter: abrir | Esc: salir",
+            Vista::Componentes => "Flechas: recorrer | R: actualizar | Esc: volver",
+            Vista::Eventos => "Flechas: recorrer | Esc: volver",
+            Vista::Conexion => "Enter: repetir HTTPS | Esc: volver",
+            Vista::Mantenimiento if self.confirmar => "Enter: confirmar | Esc: cancelar",
+            Vista::Mantenimiento => "Enter: solicitar cambio | Esc: volver",
+        };
         filas.push(self.comando.as_ref().map_or_else(
-            || "Flechas/Enter | Esc volver o cerrar | /logout salir de la cuenta".to_owned(),
-            |comando| format!("Comando: /{comando}"),
+            || format!("{ayuda} | /logout: cerrar sesion"),
+            |comando| format!("Comando: /{comando} | Esc: cancelar"),
         ));
         filas
     }
