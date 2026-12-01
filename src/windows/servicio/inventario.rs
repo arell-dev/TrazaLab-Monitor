@@ -115,6 +115,40 @@ fn leer() -> Inventario {
     inventario
 }
 
+pub(in crate::windows) fn datos_equipo_instalacion() -> DatosEquipo {
+    let Ok(conexion) = WMIConnection::new() else {
+        return DatosEquipo::default();
+    };
+    let numero_serie = conexion
+        .raw_query::<SerieBios>("SELECT SerialNumber FROM Win32_BIOS")
+        .ok()
+        .and_then(|mut filas| filas.pop())
+        .and_then(|bios| valor_informado(bios.serial_number));
+    let (marca, modelo) = conexion
+        .raw_query::<SistemaComputo>("SELECT Manufacturer, Model FROM Win32_ComputerSystem")
+        .ok()
+        .and_then(|mut filas| filas.pop())
+        .map(|sistema| {
+            (
+                valor_informado(sistema.manufacturer),
+                valor_informado(sistema.model),
+            )
+        })
+        .unwrap_or_default();
+    DatosEquipo {
+        numero_serie,
+        marca,
+        modelo,
+    }
+}
+
+#[derive(Default)]
+pub(in crate::windows) struct DatosEquipo {
+    pub numero_serie: Option<String>,
+    pub marca: Option<String>,
+    pub modelo: Option<String>,
+}
+
 fn leer_componentes(conexion: &WMIConnection) -> (Vec<ComponenteFisico>, usize) {
     let mut componentes = Vec::new();
     let mut consultas_exitosas = 0;
@@ -321,6 +355,13 @@ fn limpiar_valor(valor: String) -> Option<String> {
 #[serde(rename_all = "PascalCase")]
 struct SerieBios {
     serial_number: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "PascalCase")]
+struct SistemaComputo {
+    manufacturer: Option<String>,
+    model: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]

@@ -30,7 +30,7 @@ use windows_sys::Win32::System::Services::{
 use windows_sys::Win32::System::SystemInformation::GetTickCount64;
 use windows_sys::Win32::System::Threading::WaitForSingleObject;
 
-use super::consola::pedir_codigo;
+use super::consola::{confirmar_dato_equipo, pedir_codigo};
 use super::infraestructura::api::{Api, ErrorApi, revisar, wide};
 use super::infraestructura::ipc::{self, Contexto, NOMBRE_SERVICIO};
 use super::infraestructura::persistencia::{
@@ -92,9 +92,23 @@ pub fn aprovisionar(origen: &str, compartido: bool) -> io::Result<()> {
 
 pub fn aprovisionar_en(origen: &str, compartido: bool, ruta: &Path) -> io::Result<()> {
     let api = Api::abrir(origen)?;
+    let detectado = inventario::datos_equipo_instalacion();
+    println!("Datos de la computadora para el alta:");
+    let numero_serie = confirmar_dato_equipo("Numero de serie", detectado.numero_serie, 80)?;
+    let marca = confirmar_dato_equipo("Marca", detectado.marca, 60)?;
+    let modelo = confirmar_dato_equipo("Modelo", detectado.modelo, 80)?;
     let codigo = pedir_codigo("Codigo de aprovisionamiento: ")?;
     let vinculada: Instalacion = api
-        .enviar("instalacion", None, json!({ "codigo": codigo }))
+        .enviar(
+            "instalacion",
+            None,
+            json!({
+                "codigo": codigo,
+                "numeroSerie": numero_serie,
+                "marca": marca,
+                "modelo": modelo
+            }),
+        )
         .map_err(io::Error::other)?;
     let equipo = vinculada.equipo.codigo_qr.clone();
     let configuracion = Configuracion {

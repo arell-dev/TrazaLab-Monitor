@@ -35,6 +35,10 @@ pub fn iniciar() -> io::Result<()> {
             println!("         [--perfil-compartido]         Pedir un codigo en cada apertura");
             Ok(())
         }
+        [opcion] if opcion == "--version" || opcion == "-V" => {
+            println!("trazalab {}", env!("CARGO_PKG_VERSION"));
+            Ok(())
+        }
         _ => Err(io::Error::new(
             io::ErrorKind::InvalidInput,
             "Ejecuta trazalab --help.",

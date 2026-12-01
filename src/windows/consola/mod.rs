@@ -153,6 +153,38 @@ pub fn pedir_codigo(mensaje: &str) -> io::Result<String> {
     resultado
 }
 
+pub fn confirmar_dato_equipo(
+    mensaje: &str,
+    detectado: Option<String>,
+    max_caracteres: usize,
+) -> io::Result<String> {
+    let valor = if let Some(detectado) = detectado {
+        println!("{mensaje} detectado: {detectado}");
+        print!("Presiona Enter para confirmarlo o escribe una correccion: ");
+        io::stdout().flush()?;
+        let mut linea = String::new();
+        io::stdin().read_line(&mut linea)?;
+        let correccion = linea.trim();
+        if correccion.is_empty() {
+            detectado
+        } else {
+            correccion.to_owned()
+        }
+    } else {
+        println!("No se pudo detectar {mensaje}.");
+        pedir(&format!("{mensaje}: "))?
+    };
+
+    let valor = valor.trim();
+    if valor.is_empty() || valor.chars().count() > max_caracteres {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            format!("{mensaje} es obligatorio y admite hasta {max_caracteres} caracteres."),
+        ));
+    }
+    Ok(valor.to_owned())
+}
+
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum Vista {
     Inicio,
