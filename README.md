@@ -1,98 +1,52 @@
 # TrazaLab Monitor
 
-`TrazaLab Monitor` es una demo local del agente Windows complementario de TrazaLab. Está escrita en Rust y vive en un repositorio Git independiente en `Proyecto/trazalab-monitor`. Su repositorio no tiene remoto.
+Agente de TrazaLab para Windows 10/11 x64. El servicio Windows registra observaciones del equipo y las envía a TrazaLab por HTTPS. El comando `trazalab` abre la consola del técnico. La aplicación se distribuye desde este proyecto Rust independiente.
 
-La demo lee métricas del equipo y de su propio proceso, conserva la muestra más reciente en memoria y la presenta en una página local. No envía datos a TrazaLab ni a otro servidor, no accede a PostgreSQL y no implementa instalación como servicio de Windows. La integración con la API de TrazaLab requiere contrato, autenticación y autorización acordados.
+## Instalar y vincular una PC
 
-## Requisitos
+1. Registra la computadora y su ubicación institucional en TrazaLab. Como **Administrador**, entra en **Seguridad**, verifica la cuenta con tu passkey y genera un código de aprovisionamiento para el QR del equipo.
+2. Compila `cargo build --release --locked` en Windows con el toolchain MSVC fijado en `rust-toolchain.toml`.
+3. Desde PowerShell elevado, ejecuta el instalador e introduce el código cuando lo pida. Usa el origen HTTPS del portal, con un certificado válido para su host y reconocido por Windows.
 
-- Windows 10/11 x64.
-- Rust 1.100.1 para el target MSVC, fijado en `rust-toolchain.toml`.
-- Enlace nativo MSVC disponible en el equipo de desarrollo.
+   ```powershell
+   .\scripts\instalar.ps1 -Url 'https://trazalab.ejemplo.edu' -Ejecutable '.\target\release\trazalab.exe'
+   Get-Service TrazaLabMonitor
+   ```
 
-Rust se puede instalar mediante WinGet:
+Usa `-PerfilCompartido` si los técnicos comparten la cuenta de Windows. En ese modo la sesión de consola se mantiene mientras la ventana está abierta. El servicio de Windows conserva su identidad de instalación y sigue reportando tras cerrar la consola.
 
-```powershell
-winget install --id Rustlang.Rustup --exact --source winget --architecture x64
-```
+## Usar la consola
 
-Abre una nueva terminal después de instalar Rust. Comprueba las herramientas con:
+1. En **Seguridad** del portal oficial, como Administrador, Técnico de Soporte o Técnico de Laboratorio, verifica tu cuenta y genera un **código de consola**. Es de un uso y vence en una hora. Genera otro código para iniciar sesión en otra PC.
+2. Ejecuta `trazalab` en una nueva terminal. Ingresa tu correo y código. La consola presenta el equipo vinculado, su ubicación y los recursos del agente.
+3. En el menú puedes revisar componentes detectados, ver eventos de Windows, comprobar la conexión a TrazaLab y activar o finalizar el modo mantenimiento. Usa `/logout` para cerrar la sesión recordada de ese perfil Windows.
 
-```powershell
-rustup show active-toolchain
-rustc --version
-cargo --version
-```
+El monitor no aloja páginas ni abre puertos HTTP. El portal oficial se usa para emitir y revocar credenciales. La contraseña de la cuenta y PostgreSQL se gestionan en TrazaLab.
 
-## Ejecutar la demo
+## Organización del código
 
-Desde esta carpeta:
+| Módulo | Responsabilidad |
+|---|---|
+| `src/windows/consola` | Menús, dibujo ASCII, entrada de teclado y sesión del perfil de Windows. |
+| `src/windows/servicio` | Ciclo de vida del servicio, observaciones nativas, inventario y operaciones de la consola. El inventario WMI se obtiene en un proceso breve y acotado, separado del servicio residente. |
+| `src/windows/infraestructura` | HTTPS saliente, tubería local, cola persistente, DPAPI y manejo de recursos de Windows. |
+| `src/windows/protocolo.rs` | Tipos y mensajes compartidos por el servicio, la consola y la API. |
 
-```powershell
-cargo run --locked
-```
+## Interpretar las observaciones
 
-Deja la terminal abierta y visita <http://127.0.0.1:8765>. Para producir un ejecutable optimizado:
+| Dato | Fuente |
+|---|---|
+| Código, serie, modelo y ubicación | Catálogo del equipo vinculado en TrazaLab. |
+| Inventario detectado | Windows y hardware que expone sus datos. Los campos no disponibles quedan sin confirmar. |
+| Componentes conectados o retirados | Notificaciones Plug and Play. Una detección no altera las asignaciones técnicas. |
+| Eventos de Windows | Canales y proveedores previstos por el monitor, con fecha y fuente. |
+| En línea y sin comunicación | Señal autenticada cada 5 s. TrazaLab marca sin comunicación a partir de 15 s de silencio. |
+| Energía | Inicio observado y cierre notificado por Windows. Un corte de comunicación por sí solo deja la energía sin confirmar. |
+| Modo mantenimiento | Acción confirmada y auditada de un técnico. El registro de una intervención usa el flujo ordinario de TrazaLab. |
 
-```powershell
-cargo build --release --locked
-```
+Los eventos pendientes quedan en una cola local acotada. La conexión restablecida permite retransmitirlos. TrazaLab deduplica por UUID y conserva la fecha de observación junto a la de recepción. Desde Seguridad se puede revocar una instalación o una sesión propia. La instalación del reemplazo requiere un nuevo código de aprovisionamiento.
 
-El binario queda en `target\release\trazalab-monitor.exe`. Al ejecutarlo se inicia el recolector y el servidor de la página. La dirección está fijada a loopback; el puerto 8765 debe estar libre. Cierra la terminal o el proceso para detener la demo.
-
-## Métricas y límites
-
-| Métrica | Fuente | Alcance y límite |
-|---|---|---|
-| CPU del equipo | Contadores Windows PDH | Uso total del procesador. |
-| CPU del proceso | `GetProcessTimes` | Se normaliza por el número de procesadores lógicos. |
-| GPU del equipo | PDH `GPU Engine` | Mayor utilización de motor observada; no es una suma de motores. Requiere contadores disponibles del controlador WDDM. |
-| GPU del proceso | Instancias PDH que incluyen su PID | Mayor utilización de motor atribuible al PID; puede no estar disponible según el controlador. |
-| RAM del equipo | `GlobalMemoryStatusEx` | Memoria física usada y total. |
-| RAM del proceso | `GetProcessMemoryInfo` | Working set residente del agente. |
-| Disco del equipo | PDH `PhysicalDisk(_Total)` | Bytes leídos y escritos por segundo, agregados para discos físicos. |
-| E/S del proceso | `GetProcessIoCounters` | Bytes de transferencia atribuidos por Windows; no equivale a una medición exacta de actividad física de disco ni separa por dispositivo. |
-| Red del equipo | `GetIfTable2` | Tráfico de interfaces físicas activas. Incluye tráfico local y de Internet; no mide solo Internet. |
-
-El muestreo ocurre cada 5 segundos. La página solicita la muestra al mismo intervalo y pausa las consultas mientras la pestaña está oculta. Las métricas tienen estado `disponible`, `calculando` o `no_disponible`; la demo no inventa un cero cuando Windows no entrega una lectura válida.
-
-## Arquitectura
-
-```text
-src/
-├── aplicacion.rs                 Arranque y coordinación de hilos
-├── aplicacion/
-│   ├── estado.rs                 Última muestra compartida en memoria
-│   └── muestreador.rs            Ciclo de recolección
-├── configuracion.rs              Dirección local e intervalo
-├── datos.rs                       Tipos públicos del modelo
-├── datos/
-│   ├── metrica.rs                 Valor y estado de disponibilidad
-│   └── muestra.rs                 Datos del equipo y del agente
-├── recoleccion.rs                 Contrato del recolector
-├── recoleccion/
-│   └── windows.rs                 Composición de sensores de Windows
-│       ├── contadores_pdh.rs      CPU, GPU y disco mediante PDH
-│       ├── proceso.rs             CPU, RAM y E/S del propio proceso
-│       ├── red.rs                 Tráfico de interfaces activas
-│       └── sistema.rs             Memoria y procesadores lógicos
-└── transporte/
-    └── http_local.rs              Página estática y API de muestra
-web/
-├── index.html                     Estructura semántica de la página
-├── monitor.css                    Presentación adaptable
-└── monitor.js                     Formato y actualización de métricas
-postman/
-└── trazalab-monitor-demo.postman_collection.json
-```
-
-Los recursos web se incluyen en el binario. El servidor HTTP solo escucha en `127.0.0.1`; la API de demo no tiene autenticación porque no sale de este equipo. No reutilices este transporte para recibir datos de otros equipos.
-
-## API local de prueba
-
-`GET http://127.0.0.1:8765/api/v1/muestra` devuelve la última muestra JSON con marca temporal, datos del equipo y consumo del proceso. Importa `postman/trazalab-monitor-demo.postman_collection.json` en Postman y ejecuta la solicitud con la demo activa. El script de la colección verifica estado HTTP, estructura básica y estados de las métricas.
-
-## Comprobaciones del proyecto
+## Comprobar compilación y consumo
 
 ```powershell
 cargo fmt --check
@@ -101,18 +55,22 @@ cargo test --locked
 cargo build --release --locked
 ```
 
-La compilación y las pruebas unitarias comprueban el código, pero no prueban compatibilidad con otros modelos de GPU, instalación como servicio, retransmisión sin conexión, autenticación del backend ni consumo representativo en laboratorios. Registra mediciones de CPU, RAM, disco y red antes de proponer despliegue o integración.
+Ejecuta el medidor con el PID del servicio. Para sumar el proceso de consola, pasa ambos PID. Usa las mismas condiciones y duración para cada escenario.
 
-Para comparar el equipo sin la demo, con el agente y con la página abierta, usa `scripts/medir-recursos.ps1`. Cada ejecución dura dos minutos y resume lecturas del sistema y, si se proporciona un PID, del proceso. Ejecuta cada escenario por separado y registra si la página está abierta. Las cifras dependen de las aplicaciones activas y del tráfico de fondo del equipo.
+```powershell
+$servicio = Get-CimInstance Win32_Service -Filter "Name='TrazaLabMonitor'"
+.\scripts\medir-recursos.ps1 -IdProceso $servicio.ProcessId -Escenario 'Servicio solo' -DuracionSegundos 120
+```
 
-### Medición local de referencia
+El script registra CPU acumulada, RAM residente y privada y E/S del proceso. `-RutaJson` guarda el resultado. `-InterfazRed` mide contadores de la interfaz de la PC durante el intervalo. Estos contadores incluyen tráfico ajeno al monitor.
 
-El 29/11/2026 se tomaron 24 muestras cada 5 segundos por escenario en un equipo Windows x64 con 12 procesadores lógicos. Las aplicaciones de escritorio siguieron abiertas, por lo que el escenario sin la demo no representa un sistema inactivo.
+En la demo anterior, la referencia del 30/11/2026 fue **18,79 MiB de RAM residente y 0,01 % de CPU** con inspección y página abierta, sobre 24 muestras. Una nueva corrida de referencia del mismo binario Release, con consultas HTTP cada cinco segundos durante 120 segundos, midió **17,918 MiB de RAM residente mediana** y **78,125 ms de CPU acumulada**. Ambas son mediciones locales.
 
-| Escenario | CPU equipo | GPU equipo | RAM equipo | Disco lectura / escritura | Red recibida / enviada | CPU agente | RAM residente agente |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| Sin agente ni página | 22,12 % | 18,17 % | 86,51 % | 3,47 / 20,87 MB/s | 0,01 / 0,01 MB/s | — | — |
-| Solo agente | 11,54 % | 15,58 % | 86,17 % | 0,10 / 0,32 MB/s | 0,16 / 0,00 MB/s | 0,00 % | 14,39 MiB |
-| Agente y página | 18,12 % | 16,79 % | 87,64 % | 0,49 / 1,28 MB/s | 0,43 / 0,01 MB/s | 0,01 % | 14,41 MiB |
+| Ejecución local de 120 s | RAM privada mediana | RAM residente mediana | CPU acumulada |
+|---|---:|---:|---:|
+| Demo Release consultada por HTTP | 8,504 MiB | 17,918 MiB | 78,125 ms |
+| Monitor Release en primer plano, con HTTPS y consola cerrada | 3,602 MiB | 15,453 MiB | 31,250 ms |
 
-La carga global cambia entre los intervalos y no permite atribuir sus diferencias al agente: el escenario sin la demo tuvo más CPU y escritura en disco que los dos escenarios con ella. La cifra de CPU por proceso se redondea a dos decimales. La GPU del proceso se mostró disponible en la API local, pero el contador WMI usado por el script no expuso una serie por PID; el motor GPU atribuible puede depender del controlador.
+En esta comparación, la memoria privada bajó 57,6 %, la residente 13,8 % y el tiempo de CPU 60 %. La medición se tomó en una PC de desarrollo. El proceso residente superó la meta inicial de 10 MiB y queda pendiente medir el escenario con la consola abierta.
+
+La [colección de API y la guía de pruebas](https://github.com/arell-dev/TrazaLab/blob/main/docs/testing/README.md) están en el backend. La latencia se mide hasta el cambio visible en navegador y se informa por separado del tiempo que tarda el servidor en detectar la falta de comunicación.
