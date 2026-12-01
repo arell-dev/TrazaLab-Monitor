@@ -1,4 +1,7 @@
 /target/
+/installer/bin/
+/installer/obj/
+/instalador/
 *.etl
 .env
 config.local.toml

@@ -1,0 +1,90 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+  xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="TrazaLab Monitor"
+    Manufacturer="Universidad Tecnológica del Perú"
+    Version="$(var.AgentVersion)"
+    UpgradeCode="f7e59163-92c6-4ef4-bb21-ea37d59952b5"
+    Scope="perMachine"
+    InstallerVersion="500"
+    Compressed="yes">
+    <MajorUpgrade Schedule="afterInstallExecute" DowngradeErrorMessage="Ya hay una versión posterior de TrazaLab Monitor instalada." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Feature Id="Core" Title="TrazaLab Monitor" Level="1">
+      <ComponentRef Id="AgentService" />
+      <ComponentRef Id="DataDirectory" />
+      <ComponentRef Id="ConfigureShortcut" />
+      <ComponentGroupRef Id="AgentFiles" />
+    </Feature>
+    <Feature Id="AddToPath" Title="Agregar trazalab al PATH de la máquina" Description="Permite ejecutar trazalab desde una terminal nueva." Level="100">
+      <ComponentRef Id="MachinePath" />
+    </Feature>
+
+    <ui:WixUI Id="WixUI_Mondo" InstallDirectory="INSTALLFOLDER" />
+  </Package>
+
+  <Fragment>
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="TrazaLab Monitor">
+        <Component Id="AgentService" Guid="*">
+          <CreateFolder>
+            <PermissionEx Sddl="D:P(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)(A;OICI;FRFX;;;BU)" />
+          </CreateFolder>
+          <File Id="AgentExecutable" Source="$(var.AgentExecutable)" KeyPath="yes" />
+          <ServiceInstall Id="MonitorServiceInstall"
+            Name="TrazaLabMonitor"
+            DisplayName="TrazaLab Monitor"
+            Description="Agente de trazabilidad técnica de TrazaLab."
+            Type="ownProcess"
+            Account="NT AUTHORITY\LocalService"
+            Start="demand"
+            ErrorControl="normal"
+            Arguments="--servicio" />
+          <ServiceControl Id="MonitorServiceControl" Name="TrazaLabMonitor" Stop="both" Remove="uninstall" Wait="yes" />
+        </Component>
+        <Component Id="MachinePath" Guid="*">
+          <Environment Id="MonitorPath" Name="PATH" Value="[INSTALLFOLDER]" Part="last" Action="set" System="yes" Permanent="no" />
+          <RegistryValue Root="HKLM" Key="Software\UTP\TrazaLabMonitor\Installer" Name="PathFeature" Type="integer" Value="1" KeyPath="yes" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="DATADIRECTORY" Name="TrazaLabMonitor">
+        <Component Id="DataDirectory" Guid="*">
+          <CreateFolder>
+            <PermissionEx Sddl="D:P(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)" />
+          </CreateFolder>
+          <RemoveFolder Id="RemoveDataDirectoryIfEmpty" On="uninstall" />
+          <RegistryValue Root="HKLM" Key="Software\UTP\TrazaLabMonitor\Installer" Name="DataDirectory" Type="integer" Value="1" KeyPath="yes" />
+        </Component>
+      </Directory>
+      <Directory Id="CommonMicrosoftFolder" Name="Microsoft">
+        <Directory Id="CommonWindowsFolder" Name="Windows">
+          <Directory Id="CommonStartMenuFolder" Name="Start Menu">
+            <Directory Id="CommonProgramsMenuFolder" Name="Programs">
+              <Directory Id="TrazaLabPrograms" Name="TrazaLab Monitor">
+                <Component Id="ConfigureShortcut" Guid="*">
+                  <Shortcut Id="ConfigureMonitorShortcut"
+                    Name="Vincular TrazaLab Monitor"
+                    Description="Autoriza y configura esta PC para TrazaLab."
+                    Target="[SystemFolder]WindowsPowerShell\v1.0\powershell.exe"
+                    Arguments="-NoProfile -ExecutionPolicy Bypass -File &quot;[INSTALLFOLDER]configurar-monitor.ps1&quot;"
+                    WorkingDirectory="INSTALLFOLDER" />
+                  <RemoveFolder Id="RemoveTrazaLabPrograms" On="uninstall" />
+                  <RegistryValue Root="HKLM" Key="Software\UTP\TrazaLabMonitor\Installer" Name="ConfigureShortcut" Type="integer" Value="1" KeyPath="yes" />
+                </Component>
+              </Directory>
+            </Directory>
+          </Directory>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+
+    <ComponentGroup Id="AgentFiles" Directory="INSTALLFOLDER">
+      <Component Id="ConfigurationScript" Guid="*">
+        <File Id="ConfigurationScriptFile" Source="$(var.SetupScript)" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>
